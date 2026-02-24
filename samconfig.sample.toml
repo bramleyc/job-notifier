@@ -1,0 +1,14 @@
+version = 0.1
+
+[default.deploy.parameters]
+stack_name = "job-monitor-grappenhallheys"
+resolve_s3 = true
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = true
+s3_prefix = "job-monitor-grappenhallheys"
+# Replace placeholders locally, do not commit real values
+parameter_overrides = "FromEmail=\"YOUR_FROM_EMAIL\" ReplyToEmail=\"YOUR_REPLY_TO_EMAIL\" SenderName=\"Grappenhall Heys Jobs\" ToEmail=\"YOUR_TO_EMAIL\" ScheduleExpression=\"cron(30 12 * * ? *)\" ScheduleTimezone=\"Europe/London\""
+image_repositories = []
+
+[default.global.parameters]
+region = "eu-west-2"

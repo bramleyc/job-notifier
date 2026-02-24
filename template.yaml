@@ -1,0 +1,99 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Daily vacancy link monitor (Grappenhall Heys) -> SES email daily (status + changes)
+
+Globals:
+  Function:
+    Timeout: 30
+    MemorySize: 256
+    Runtime: python3.12
+    Tracing: Active
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref JobMonitorStateTable
+        SITE_KEY: grappenhallheys
+        SCHOOL_NAME: "Grappenhall Heys"
+        TARGET_URL: https://www.grappenhallheys.co.uk/vacancies/
+
+        # Always send a daily status email even if there are no changes.
+        SEND_DAILY_STATUS_EMAIL: "true"
+
+        # Optional: whether to send an email on the very first run after baseline is saved.
+        # With SEND_DAILY_STATUS_EMAIL=true, you'll get an email on first run anyway.
+        EMAIL_ON_FIRST_RUN: "false"
+
+        # These are set via parameters at deploy time:
+        FROM_EMAIL: ""
+        TO_EMAIL: ""
+
+Parameters:
+  FromEmail:
+    Type: String
+    Description: Verified SES From address (or domain mailbox)
+  ReplyToEmail:
+    Type: String
+    Description: Email address used in the Reply-To field
+  SenderName:
+    Type: String
+    Default: "Grappenhall Heys Jobs"
+    Description: Friendly display name for the From header
+  ToEmail:
+    Type: String
+    Description: Recipient email address (must be verified if SES is in sandbox)
+  ScheduleExpression:
+    Type: String
+    Default: "cron(30 12 * * ? *)"
+    Description: EventBridge Scheduler cron expression evaluated in the configured time zone. Default = daily 12:30 Europe/London time.
+
+  ScheduleTimezone:
+    Type: String
+    Default: "Europe/London"
+    Description: IANA time zone for the schedule (used by EventBridge Scheduler).
+
+Resources:
+  JobMonitorStateTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+
+  JobMonitorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: app.lambda_handler
+      Environment:
+        Variables:
+          FROM_EMAIL: !Ref FromEmail
+          SENDER_NAME: !Ref SenderName
+          REPLY_TO_EMAIL: !Ref ReplyToEmail
+          TO_EMAIL: !Ref ToEmail
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref JobMonitorStateTable
+        - Statement:
+            Effect: Allow
+            Action:
+              - ses:SendEmail
+              - ses:SendRawEmail
+            Resource: "*"
+      Events:
+        DailyRun:
+          Type: ScheduleV2
+          Properties:
+            ScheduleExpression: !Ref ScheduleExpression
+            ScheduleExpressionTimezone: !Ref ScheduleTimezone
+            FlexibleTimeWindow:
+              Mode: "OFF"
+            State: ENABLED
+
+Outputs:
+  FunctionName:
+    Value: !Ref JobMonitorFunction
+  TableName:
+    Value: !Ref JobMonitorStateTable
