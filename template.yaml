@@ -50,6 +50,12 @@ Parameters:
     Default: "Europe/London"
     Description: IANA time zone for the schedule (used by EventBridge Scheduler).
 
+  ScheduleState:
+    Type: String
+    Default: "ENABLED"
+    AllowedValues: ["ENABLED", "DISABLED"]
+    Description: Set to DISABLED to pause all alerts without deleting infrastructure.
+
 Resources:
   JobMonitorStateTable:
     Type: AWS::DynamoDB::Table
@@ -90,7 +96,7 @@ Resources:
             ScheduleExpressionTimezone: !Ref ScheduleTimezone
             FlexibleTimeWindow:
               Mode: "OFF"
-            State: ENABLED
+            State: !Ref ScheduleState
 
 Outputs:
   FunctionName:

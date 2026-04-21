@@ -32,7 +32,7 @@ def sha256(s: str) -> str:
 def fetch_vacancy_links(url: str) -> list[dict]:
     """
     Parse the vacancies landing page and extract the vacancy links.
-    This implementation tracks only URLs under /vacancies/currentjob_vacancies_*
+    Tracks any URL under the /vacancies/ path.
     """
     r = requests.get(url, timeout=25, headers={"User-Agent": UA})
     r.raise_for_status()
@@ -41,7 +41,7 @@ def fetch_vacancy_links(url: str) -> list[dict]:
     links: list[dict] = []
     for a in soup.find_all("a", href=True):
         href = a["href"].strip()
-        if "/vacancies/currentjob_vacancies_" not in href:
+        if "/vacancies/" not in href:
             continue
 
         abs_url = urljoin(url, href)
